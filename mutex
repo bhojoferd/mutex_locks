@@ -1,0 +1,64 @@
+import threading
+import random
+import time
+
+
+class BankAccount:
+    def __init__(self, initial_balance: int = 1000):
+        self.balance = initial_balance
+        self.lock = threading.Lock()
+
+    def withdraw(self, user: str, amount: int) -> None:
+        with self.lock:
+            if amount <= self.balance:
+                self.balance -= amount
+                print(f"[WITHDRAW SUCCESS] {user} withdrew PHP {amount}. New balance: PHP {self.balance}")
+            else:
+                print(f"[WITHDRAW FAILED ] {user} tried PHP {amount}. Insufficient funds. Balance: PHP {self.balance}")
+
+    def deposit(self, user: str, amount: int) -> None:
+        # Critical section: update must be protected
+        with self.lock:
+            self.balance += amount
+            print(f"[DEPOSIT  SUCCESS] {user} deposited PHP {amount}. New balance: PHP {self.balance}")
+
+
+def withdraw_task(account: BankAccount, user: str) -> None:
+    time.sleep(random.uniform(0.01, 0.2)) 
+    amount = random.randint(100, 500)
+    account.withdraw(user, amount)
+
+
+def deposit_task(account: BankAccount, user: str) -> None:
+    time.sleep(random.uniform(0.01, 0.2))
+    amount = random.randint(100, 500)
+    account.deposit(user, amount)
+
+
+def main() -> None:
+    account = BankAccount(initial_balance=1000)
+
+    threads = []
+
+    for i in range(1, 8):
+        t = threading.Thread(target=withdraw_task, args=(account, f"User-{i}"))
+        threads.append(t)
+
+    for i in range(1, 4):
+        t = threading.Thread(target=deposit_task, args=(account, f"Depositor-{i}"))
+        threads.append(t)
+
+    random.shuffle(threads)
+
+    for t in threads:
+        t.start()
+
+    for t in threads:
+        t.join()
+
+    print(f"\nFinal account balance: PHP {account.balance}")
+
+
+if __name__ == "__main__":
+    main()
+
